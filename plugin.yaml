@@ -1,0 +1,13 @@
+name: mattermost-authorized-send
+version: 0.1.0
+description: "Profile-local Mattermost authorized sender tool. Sends to @users, ~channels, user IDs, emails, or channel IDs after a passphrase check. Does not patch Hermes core or the bundled Mattermost platform plugin."
+author: Rad Paluszak + Hermes Agent
+kind: standalone
+platforms:
+  - linux
+provides_tools:
+  - mattermost_authorized_send
+required_env:
+  - MATTERMOST_URL
+  - MATTERMOST_TOKEN
+  - MATTERMOST_AUTHORIZED_SEND_PASSPHRASE
