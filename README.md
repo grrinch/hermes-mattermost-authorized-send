@@ -48,6 +48,8 @@ If your Mattermost gateway is not already configured and working, configure that
 
 ## Installation
 
+This README contains the quick path. For a more detailed, copy-paste-friendly installation guide, see [`INSTALL.md`](INSTALL.md). If you are an AI agent or automation system working with this repository, read [`AGENTS.md`](AGENTS.md) first.
+
 Choose one layout.
 
 ### Option A: shared user-global checkout
