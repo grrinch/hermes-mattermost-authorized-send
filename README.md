@@ -56,7 +56,7 @@ Good when multiple Hermes profiles should use the same plugin repository.
 
 ```bash
 mkdir -p ~/.hermes/plugins
-git clone <REPO_URL> ~/.hermes/plugins/mattermost-authorized-send
+git clone https://github.com/grrinch/hermes-mattermost-authorized-send.git ~/.hermes/plugins/mattermost-authorized-send
 
 mkdir -p ~/.hermes/profiles/<profile>/plugins
 ln -s ~/.hermes/plugins/mattermost-authorized-send \
@@ -71,7 +71,7 @@ Good when a single Hermes profile owns the plugin copy.
 
 ```bash
 mkdir -p ~/.hermes/profiles/<profile>/plugins
-git clone <REPO_URL> \
+git clone https://github.com/grrinch/hermes-mattermost-authorized-send.git \
   ~/.hermes/profiles/<profile>/plugins/mattermost-authorized-send
 
 hermes -p <profile> plugins enable mattermost-authorized-send
@@ -146,7 +146,37 @@ mattermost_authorized_send
 | raw channel ID + `target_type=channel_id` | Send directly to that Mattermost channel ID. |
 | raw channel name + `target_type=channel_name` | Resolve channel by name using `team` or `MATTERMOST_AUTHORIZED_SEND_TEAM`. |
 
+### Example prompts
+
+In normal use, the human does not write JSON. The human asks Hermes to send something and includes the confirmation phrase. Hermes then maps the request to the `mattermost_authorized_send` tool call.
+
+Use prompts like these:
+
+```text
+Send a Mattermost DM to @radpaluszak: "I published the plugin README. Can you review it?" Passphrase: choose-a-confirmation-phrase
+```
+
+```text
+Post this to ~town-square on the core-team Mattermost team: "Deploy window starts in 15 minutes. Please pause non-critical releases." Passphrase: choose-a-confirmation-phrase
+```
+
+```text
+Send a Mattermost message to channel ID abc123channelid: "Smoke test from Hermes mattermost-authorized-send." Use target_type=channel_id. Passphrase: choose-a-confirmation-phrase
+```
+
+```text
+DM person@example.com on Mattermost: "Can you send me the final copy for the launch note?" Passphrase: choose-a-confirmation-phrase
+```
+
+```text
+Send a Mattermost DM to @opslead saying that the incident summary is ready for review. Passphrase: choose-a-confirmation-phrase
+```
+
+The exact wording is flexible. What matters is that the prompt contains enough information for Hermes to identify the target, message, optional team/target type, and passphrase.
+
 ### Example tool call payloads
+
+These are the JSON payloads Hermes produces internally when it calls the tool. They are useful for debugging, tests, or direct tool invocation.
 
 DM by username:
 

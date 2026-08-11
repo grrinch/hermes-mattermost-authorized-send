@@ -12,7 +12,7 @@ This repository contains `mattermost-authorized-send`, a standalone Hermes Agent
 
    ```bash
    mkdir -p ~/.hermes/plugins
-   git clone <REPO_URL> ~/.hermes/plugins/mattermost-authorized-send
+   git clone https://github.com/grrinch/hermes-mattermost-authorized-send.git ~/.hermes/plugins/mattermost-authorized-send
    mkdir -p ~/.hermes/profiles/<profile>/plugins
    ln -s ~/.hermes/plugins/mattermost-authorized-send \
      ~/.hermes/profiles/<profile>/plugins/mattermost-authorized-send
@@ -22,7 +22,7 @@ This repository contains `mattermost-authorized-send`, a standalone Hermes Agent
 
    ```bash
    mkdir -p ~/.hermes/profiles/<profile>/plugins
-   git clone <REPO_URL> \
+   git clone https://github.com/grrinch/hermes-mattermost-authorized-send.git \
      ~/.hermes/profiles/<profile>/plugins/mattermost-authorized-send
    ```
 
