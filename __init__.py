@@ -47,8 +47,10 @@ MATTERMOST_AUTHORIZED_SEND_SCHEMA: Dict[str, Any] = {
             "passphrase": {
                 "type": "string",
                 "description": (
-                    "Shared passphrase. Must match the profile .env variable "
-                    "MATTERMOST_AUTHORIZED_SEND_PASSPHRASE."
+                    "Shared confirmation passphrase. Must match the profile .env "
+                    "variable MATTERMOST_AUTHORIZED_SEND_PASSPHRASE. This is not "
+                    "a secret password: it is provided in the prompt/tool call and "
+                    "may be sent upstream to the configured LLM provider."
                 ),
             },
             "target_type": {
