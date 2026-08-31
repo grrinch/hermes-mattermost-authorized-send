@@ -1,5 +1,5 @@
 name: mattermost-authorized-send
-version: 0.1.0
+version: 0.1.1
 description: "Standalone Hermes Agent plugin that sends outbound Mattermost messages to @users, ~channels, emails, user IDs, or channel IDs after a passphrase check."
 author: "Rad Paluszak (https://paluszak.me/) and NON.agency (https://non.agency), with Hermes Agent implementation assistance"
 license: BSD-3-Clause

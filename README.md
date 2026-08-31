@@ -4,7 +4,7 @@ Standalone Hermes Agent plugin for passphrase-gated outbound Mattermost messages
 
 ## Bottom Line Up Front
 
-`mattermost-authorized-send` adds one Hermes Agent tool: `mattermost_authorized_send`.
+`mattermost-authorized-send` adds two Hermes Agent tool names for the same sender: `send_mattermost_message` and `mattermost_authorized_send`.
 
 It lets Hermes initiate outbound Mattermost conversations or send messages to Mattermost users/channels when — and only when — the caller supplies a configured passphrase. It is useful when a Hermes profile already has Mattermost connectivity for receiving messages, but you also want a controlled way for the agent to start a DM, message a channel, or continue an operational workflow from outside an existing inbound Mattermost thread.
 
@@ -17,7 +17,7 @@ This plugin is deliberately standalone:
 
 ## Status
 
-- Version: `0.1.0`
+- Version: `0.1.1`
 - Hermes API used: `ctx.register_tool(...)`
 - Runtime dependencies: Python standard library only
 - Test dependency: `pytest`
@@ -121,11 +121,14 @@ Use it like a revocable confirmation phrase, not like a bank password. If it lea
 
 ## Usage
 
-The plugin registers this Hermes tool:
+The plugin registers these Hermes tools:
 
 ```text
+send_mattermost_message
 mattermost_authorized_send
 ```
+
+Prefer `send_mattermost_message` in new prompts and automations. `mattermost_authorized_send` remains available for compatibility.
 
 ### Tool parameters
 
@@ -150,7 +153,7 @@ mattermost_authorized_send
 
 ### Example prompts
 
-In normal use, the human does not write JSON. The human asks Hermes to send something and includes the confirmation phrase. Hermes then maps the request to the `mattermost_authorized_send` tool call.
+In normal use, the human does not write JSON. The human asks Hermes to send something and includes the confirmation phrase. Hermes then maps the request to the `send_mattermost_message` tool call, or to the compatible `mattermost_authorized_send` tool call.
 
 Use prompts like these:
 
@@ -235,7 +238,9 @@ Errors are returned as JSON:
 
 ## How it works
 
-At Hermes startup/plugin discovery time, `register(ctx)` calls `ctx.register_tool(...)` and registers `mattermost_authorized_send` in the `mattermost_authorized_send` toolset.
+At Hermes startup/plugin discovery time, `register(ctx)` calls `ctx.register_tool(...)` and registers `send_mattermost_message` and `mattermost_authorized_send` in the `mattermost_authorized_send` toolset.
+
+The plugin also registers scoped routing hooks. When a user prompt asks Hermes to send, post, notify, DM, deliver, or ping via Mattermost, the plugin adds a short current-turn routing note that says to use the Mattermost sender tool and not unrelated Ahrefs, DataForSEO, or Outline MCP tools. If one of those unrelated MCP tools is still called during that send intent, the plugin preserves the original tool result and adds a warning that no Mattermost message was sent.
 
 The tool appears only when its requirement check passes:
 
@@ -276,9 +281,11 @@ python - <<'PY'
 from hermes_cli.plugins import _ensure_plugins_discovered
 from tools.registry import registry
 m = _ensure_plugins_discovered(force=True)
-entry = registry.get_entry('mattermost_authorized_send')
+entry = registry.get_entry('send_mattermost_message')
+compat_entry = registry.get_entry('mattermost_authorized_send')
 print('plugin_loaded=', 'mattermost-authorized-send' in m._plugins)
-print('tool_registered=', bool(entry))
+print('preferred_tool_registered=', bool(entry))
+print('compat_tool_registered=', bool(compat_entry))
 print('requirements_ok=', entry.check_fn() if entry and entry.check_fn else None)
 PY
 ```
@@ -287,7 +294,8 @@ Expected:
 
 ```text
 plugin_loaded= True
-tool_registered= True
+preferred_tool_registered= True
+compat_tool_registered= True
 requirements_ok= True
 ```
 

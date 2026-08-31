@@ -4,7 +4,7 @@ Instructions for AI agents working with this repository.
 
 ## Repository purpose
 
-This repository contains `mattermost-authorized-send`, a standalone Hermes Agent plugin that registers the `mattermost_authorized_send` tool. The tool sends outbound Mattermost messages through Mattermost REST API v4 after a passphrase check.
+This repository contains `mattermost-authorized-send`, a standalone Hermes Agent plugin that registers the preferred `send_mattermost_message` tool and the compatible `mattermost_authorized_send` tool. Both names send outbound Mattermost messages through Mattermost REST API v4 after a passphrase check.
 
 ## Install this plugin for a Hermes profile
 
@@ -52,9 +52,11 @@ This repository contains `mattermost-authorized-send`, a standalone Hermes Agent
    from hermes_cli.plugins import _ensure_plugins_discovered
    from tools.registry import registry
    m = _ensure_plugins_discovered(force=True)
-   entry = registry.get_entry('mattermost_authorized_send')
+   entry = registry.get_entry('send_mattermost_message')
+   compat_entry = registry.get_entry('mattermost_authorized_send')
    print('plugin_loaded=', 'mattermost-authorized-send' in m._plugins)
-   print('tool_registered=', bool(entry))
+   print('preferred_tool_registered=', bool(entry))
+   print('compat_tool_registered=', bool(compat_entry))
    print('requirements_ok=', entry.check_fn() if entry and entry.check_fn else None)
    PY
    ```

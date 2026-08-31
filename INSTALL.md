@@ -4,7 +4,9 @@ This file is intentionally agent-friendly. It describes how to download, install
 
 ## What this plugin does
 
-`mattermost-authorized-send` adds one Hermes tool: `mattermost_authorized_send`.
+`mattermost-authorized-send` adds two Hermes tool names for the same sender: `send_mattermost_message` and `mattermost_authorized_send`.
+
+Prefer `send_mattermost_message` in new prompts and automations. `mattermost_authorized_send` remains available for compatibility.
 
 The tool sends outbound Mattermost messages via Mattermost REST API v4 after the caller supplies a passphrase matching `MATTERMOST_AUTHORIZED_SEND_PASSPHRASE` from the Hermes profile `.env`.
 
@@ -99,9 +101,11 @@ python - <<'PY'
 from hermes_cli.plugins import _ensure_plugins_discovered
 from tools.registry import registry
 m = _ensure_plugins_discovered(force=True)
-entry = registry.get_entry('mattermost_authorized_send')
+entry = registry.get_entry('send_mattermost_message')
+compat_entry = registry.get_entry('mattermost_authorized_send')
 print('plugin_loaded=', 'mattermost-authorized-send' in m._plugins)
-print('tool_registered=', bool(entry))
+print('preferred_tool_registered=', bool(entry))
+print('compat_tool_registered=', bool(compat_entry))
 print('requirements_ok=', entry.check_fn() if entry and entry.check_fn else None)
 PY
 ```
@@ -110,7 +114,8 @@ Expected output:
 
 ```text
 plugin_loaded= True
-tool_registered= True
+preferred_tool_registered= True
+compat_tool_registered= True
 requirements_ok= True
 ```
 
