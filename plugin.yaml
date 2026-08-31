@@ -9,6 +9,7 @@ platforms:
 homepage: "https://paluszak.me/"
 provides_tools:
   - mattermost_authorized_send
+  - send_mattermost_message
 required_env:
   - MATTERMOST_URL
   - MATTERMOST_TOKEN

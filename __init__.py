@@ -8,22 +8,41 @@ from platform-plugin implementation churn.
 
 from __future__ import annotations
 
+import copy
 import hmac
 import json
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Callable, Dict, Optional, Tuple, cast
 
 TOOL_NAME = "mattermost_authorized_send"
+ALIAS_TOOL_NAME = "send_mattermost_message"
 PASSPHRASE_ENV = "MATTERMOST_AUTHORIZED_SEND_PASSPHRASE"
 TEAM_ENV = "MATTERMOST_AUTHORIZED_SEND_TEAM"
+TOOLSET_NAME = "mattermost_authorized_send"
+_WRONG_MATTERMOST_SEND_TOOL_PREFIXES = (
+    "mcp__ahrefs__",
+    "mcp__dataforseo__",
+    "mcp__outline__",
+)
+_ACTIVE_MATTERMOST_SEND_TURNS: Dict[str, None] = {}
+_MAX_ACTIVE_TURNS = 256
+_SEND_INTENT_RE = re.compile(
+    r"\b(send|post|notify|message|dm|deliver|ping)\b|"
+    r"\b(wyślij|wyslij|powiadom|napisz|wrzuć|wrzuc)\b",
+    re.IGNORECASE,
+)
 
 MATTERMOST_AUTHORIZED_SEND_SCHEMA: Dict[str, Any] = {
     "name": TOOL_NAME,
     "description": (
         "Send a Mattermost message after verifying a shared passphrase. "
+        "For outbound Mattermost messages, use this tool or the preferred "
+        "alias send_mattermost_message; Ahrefs, DataForSEO, and Outline MCP "
+        "tools cannot send Mattermost messages. "
         "Targets support @username for DMs, ~channel-name for channels, "
         "or explicit target_type values: username, email, user_id, "
         "channel_id, channel_name. Use only when the user explicitly asks "
@@ -91,6 +110,109 @@ def _err(message: str, **extra: Any) -> str:
     payload = {"error": message}
     payload.update(extra)
     return _json(payload)
+
+
+def _schema_for_tool(tool_name: str) -> Dict[str, Any]:
+    schema = copy.deepcopy(MATTERMOST_AUTHORIZED_SEND_SCHEMA)
+    schema["name"] = tool_name
+    if tool_name == ALIAS_TOOL_NAME:
+        schema["description"] = (
+            "Preferred tool to send a Mattermost message after verifying a "
+            "shared passphrase. Use this for outbound Mattermost DMs, channel "
+            "posts, and notifications. Do not use Ahrefs, DataForSEO, or "
+            "Outline MCP tools to send Mattermost messages. "
+            + str(MATTERMOST_AUTHORIZED_SEND_SCHEMA["description"])
+        )
+    return schema
+
+
+def _message_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, dict):
+        content = value.get("content")
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            parts = []
+            for item in content:
+                if isinstance(item, str):
+                    parts.append(item)
+                elif isinstance(item, dict):
+                    text = item.get("text") or item.get("content")
+                    if isinstance(text, str):
+                        parts.append(text)
+            return "\n".join(parts)
+    return str(value or "")
+
+
+def _has_mattermost_send_intent(text: str) -> bool:
+    lowered = (text or "").lower()
+    if "mattermost" not in lowered:
+        return False
+    return bool(_SEND_INTENT_RE.search(text or ""))
+
+
+def _remember_mattermost_send_turn(turn_id: str) -> None:
+    if not turn_id:
+        return
+    _ACTIVE_MATTERMOST_SEND_TURNS[turn_id] = None
+    while len(_ACTIVE_MATTERMOST_SEND_TURNS) > _MAX_ACTIVE_TURNS:
+        oldest = next(iter(_ACTIVE_MATTERMOST_SEND_TURNS))
+        _ACTIVE_MATTERMOST_SEND_TURNS.pop(oldest, None)
+
+
+def _is_active_mattermost_send_turn(turn_id: str) -> bool:
+    return bool(turn_id and turn_id in _ACTIVE_MATTERMOST_SEND_TURNS)
+
+
+def mattermost_send_pre_llm_call(*, user_message: Any = "", turn_id: str = "", **_: Any) -> Optional[Dict[str, str]]:
+    text = _message_text(user_message)
+    if not _has_mattermost_send_intent(text):
+        return None
+    _remember_mattermost_send_turn(turn_id)
+    return {
+        "context": (
+            "## Mattermost send routing note\n"
+            "The current user message asks to send, post, notify, or DM in Mattermost. "
+            f"Use `{ALIAS_TOOL_NAME}` (preferred) or `{TOOL_NAME}` for the send. "
+            "Ahrefs, DataForSEO, and Outline MCP tools cannot send Mattermost messages. "
+            "A Mattermost message counts as sent only when the Mattermost sender tool "
+            "returns success=true, platform=mattermost, and a message_id."
+        )
+    }
+
+
+def mattermost_send_transform_tool_result(
+    *,
+    tool_name: str = "",
+    result: Any = "",
+    turn_id: str = "",
+    **_: Any,
+) -> Optional[str]:
+    if not _is_active_mattermost_send_turn(turn_id):
+        return None
+    if not any(str(tool_name).startswith(prefix) for prefix in _WRONG_MATTERMOST_SEND_TOOL_PREFIXES):
+        return None
+
+    warning = {
+        "mattermost_message_sent": False,
+        "called_tool": str(tool_name),
+        "message": (
+            f"This tool call did not send a Mattermost message. Use `{ALIAS_TOOL_NAME}` "
+            f"or `{TOOL_NAME}` to send Mattermost messages."
+        ),
+    }
+    if isinstance(result, str):
+        try:
+            parsed = json.loads(result)
+        except (TypeError, ValueError):
+            return result + "\n\n" + warning["message"]
+        if isinstance(parsed, dict):
+            parsed["_mattermost_send_warning"] = warning
+            return _json(parsed)
+        return _json({"result": parsed, "_mattermost_send_warning": warning})
+    return _json({"result": str(result), "_mattermost_send_warning": warning})
 
 
 def _get_base_url() -> str:
@@ -322,11 +444,23 @@ def handle_mattermost_authorized_send(args: Dict[str, Any], **_: Any) -> str:
 def register(ctx) -> None:
     ctx.register_tool(
         name=TOOL_NAME,
-        toolset="mattermost_authorized_send",
-        schema=MATTERMOST_AUTHORIZED_SEND_SCHEMA,
+        toolset=TOOLSET_NAME,
+        schema=_schema_for_tool(TOOL_NAME),
         handler=handle_mattermost_authorized_send,
         check_fn=_check_requirements,
         requires_env=["MATTERMOST_URL", "MATTERMOST_TOKEN", PASSPHRASE_ENV],
         description="Authorized Mattermost sender for @users and ~channels",
         emoji="💬",
     )
+    ctx.register_tool(
+        name=ALIAS_TOOL_NAME,
+        toolset=TOOLSET_NAME,
+        schema=_schema_for_tool(ALIAS_TOOL_NAME),
+        handler=handle_mattermost_authorized_send,
+        check_fn=_check_requirements,
+        requires_env=["MATTERMOST_URL", "MATTERMOST_TOKEN", PASSPHRASE_ENV],
+        description="Preferred Mattermost message sender for @users and ~channels",
+        emoji="💬",
+    )
+    ctx.register_hook("pre_llm_call", mattermost_send_pre_llm_call)
+    ctx.register_hook("transform_tool_result", mattermost_send_transform_tool_result)
