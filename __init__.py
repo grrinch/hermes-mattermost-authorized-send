@@ -31,8 +31,7 @@ _WRONG_MATTERMOST_SEND_TOOL_PREFIXES = (
 _ACTIVE_MATTERMOST_SEND_TURNS: Dict[str, None] = {}
 _MAX_ACTIVE_TURNS = 256
 _SEND_INTENT_RE = re.compile(
-    r"\b(send|post|notify|message|dm|deliver|ping)\b|"
-    r"\b(wyślij|wyslij|powiadom|napisz|wrzuć|wrzuc)\b",
+    r"\b(send|post|notify|message|dm|deliver|ping)\b",
     re.IGNORECASE,
 )
 
