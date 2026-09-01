@@ -2,6 +2,8 @@
 
 Standalone Hermes Agent plugin for passphrase-gated outbound Mattermost messages.
 
+Built by [Rad Paluszak](https://paluszak.me/) and [NON.agency](https://non.agency/) for Hermes Agent workflows that need controlled outbound Mattermost sends without Hermes core changes.
+
 ## Bottom Line Up Front
 
 `mattermost-authorized-send` adds two Hermes Agent tool names for the same sender: `send_mattermost_message` and `mattermost_authorized_send`.
@@ -316,6 +318,12 @@ This software is provided **as-is**, without warranty of any kind.
 Rad Paluszak, NON.agency, and contributors are not responsible for misconfiguration, failed sends, duplicate sends, leaked passphrases, Mattermost permission issues, provider-side logging, data loss, downtime, business interruption, or any other damages arising from use of this plugin.
 
 Bug reports and fixes may be handled when time allows, at the maintainers' own discretion and on their own schedule. There is no SLA, no guaranteed support window, and no obligation to provide fixes for any particular deployment.
+
+## Author
+
+- Rad Paluszak: [paluszak.me](https://paluszak.me/)
+- LinkedIn: [Rad Paluszak](https://uk.linkedin.com/in/radpaluszak/pl)
+- NON.agency: [non.agency](https://non.agency/)
 
 ## License
 
