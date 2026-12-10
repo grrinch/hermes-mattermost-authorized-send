@@ -2,6 +2,13 @@
 
 All notable changes to `mattermost-authorized-send` will be documented here.
 
+## 0.1.3 - 2026-12-10
+
+### Fixed
+
+- Make `mattermost_authorized_send` and `send_mattermost_message` available in new sessions on a shared Hermes gateway. The plugin reads the Mattermost URL, API token, passphrase, and optional team from the active profile instead of the shared process environment.
+- Keep standalone gateway support and passphrase validation. A routed profile with missing settings cannot use the launch profile's credentials.
+
 ## 0.1.0 - 2026-08-11
 
 Initial public-ready release.

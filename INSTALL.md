@@ -14,7 +14,7 @@ It is not the Mattermost gateway itself. It assumes a working Mattermost bot/gat
 
 ## Prerequisites
 
-- Linux host with Hermes Agent installed.
+- Linux host with a Hermes Agent installation that provides `agent.secret_scope.get_secret_str`.
 - A Hermes profile where plugins are supported.
 - A working Mattermost bot/gateway setup:
   - reachable `MATTERMOST_URL`, for example `https://mattermost.example.com`;
@@ -53,7 +53,7 @@ Use this when one profile owns its own copy.
 
 ## Configure `.env`
 
-Edit the target Hermes profile `.env`:
+Edit the target Hermes profile `.env`. On a shared gateway, keep each bot's settings in its own profile, not in the default profile:
 
 ```bash
 MATTERMOST_URL=https://mattermost.example.com
@@ -86,10 +86,10 @@ If a gateway process refuses to restart itself from inside a gateway-handled ses
 
 ## Verify discovery
 
-From the plugin directory:
+From the plugin directory, run the tests in a Python environment that can import Hermes Agent and `pytest`:
 
 ```bash
-python -m pytest tests -q
+PYTHONPATH="$HOME/.hermes/hermes-agent${PYTHONPATH:+:$PYTHONPATH}" python -m pytest tests -q
 ```
 
 Then verify Hermes can discover the tool:

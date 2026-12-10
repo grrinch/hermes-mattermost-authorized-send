@@ -19,9 +19,9 @@ This plugin is deliberately standalone:
 
 ## Status
 
-- Version: `0.1.1`
-- Hermes API used: `ctx.register_tool(...)`
-- Runtime dependencies: Python standard library only
+- Version: `0.1.3`
+- Hermes APIs used: `ctx.register_tool(...)` and `agent.secret_scope.get_secret_str(...)`
+- No extra third-party runtime dependencies beyond Hermes Agent
 - Test dependency: `pytest`
 - License: BSD 3-Clause, with attribution to Rad Paluszak and NON.agency
 
@@ -35,7 +35,7 @@ This is **not** a high-security access-control system. The passphrase is a pract
 
 Before installing this plugin, you need:
 
-1. **Hermes Agent installed** on Linux with plugin support.
+1. **Hermes Agent installed** on Linux with plugin support and `agent.secret_scope.get_secret_str`.
 2. **A Hermes profile** that will load the plugin.
 3. **A working Mattermost bot/gateway foundation**, including:
    - `MATTERMOST_URL` pointing at a reachable Mattermost server;
@@ -91,7 +91,7 @@ If you are running from inside the same gateway-managed chat and Hermes refuses 
 
 ## Configuration
 
-Set these in the target Hermes profile `.env` file.
+Set these in the target Hermes profile `.env` file. On a shared gateway, the plugin reads the active profile's settings. Do not copy the bot token to the default profile to make it visible to the shared process.
 
 ```bash
 MATTERMOST_URL=https://mattermost.example.com
@@ -264,14 +264,14 @@ When the tool runs:
 6. For channel-name targets, it resolves a team (`MATTERMOST_AUTHORIZED_SEND_TEAM`, `team`, or the bot's only team), resolves channel by name, and posts.
 7. For channel-ID targets, it posts directly to `/posts`.
 
-The implementation is stdlib-only (`urllib.request`, `json`, `hmac`) to avoid coupling to Hermes' bundled Mattermost platform adapter internals.
+The plugin uses the Hermes profile API for settings and the Python standard library (`urllib.request`, `json`, `hmac`) for the send. It does not import the bundled Mattermost platform adapter.
 
 ## Verify locally
 
-From the plugin repository:
+From the plugin repository, run the tests in a Python environment that can import Hermes Agent and `pytest`:
 
 ```bash
-python -m pytest tests -q
+PYTHONPATH="$HOME/.hermes/hermes-agent${PYTHONPATH:+:$PYTHONPATH}" python -m pytest tests -q
 ```
 
 To verify plugin discovery against a Hermes profile:

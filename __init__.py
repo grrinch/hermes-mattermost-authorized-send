@@ -11,7 +11,6 @@ from __future__ import annotations
 import copy
 import hmac
 import json
-import os
 import re
 import urllib.error
 import urllib.parse
@@ -214,20 +213,26 @@ def mattermost_send_transform_tool_result(
     return _json({"result": str(result), "_mattermost_send_warning": warning})
 
 
+def _profile_env(name: str, default: str = "") -> str:
+    from agent.secret_scope import get_secret_str
+
+    return get_secret_str(name, default)
+
+
 def _get_base_url() -> str:
-    return os.getenv("MATTERMOST_URL", "").rstrip("/")
+    return _profile_env("MATTERMOST_URL", "").rstrip("/")
 
 
 def _get_token() -> str:
-    return os.getenv("MATTERMOST_TOKEN", "").strip()
+    return _profile_env("MATTERMOST_TOKEN", "").strip()
 
 
 def _check_requirements() -> bool:
-    return bool(_get_base_url() and _get_token() and os.getenv(PASSPHRASE_ENV, ""))
+    return bool(_get_base_url() and _get_token() and _profile_env(PASSPHRASE_ENV, ""))
 
 
 def _verify_passphrase(provided: str) -> bool:
-    expected = os.getenv(PASSPHRASE_ENV, "")
+    expected = _profile_env(PASSPHRASE_ENV, "")
     if not expected:
         return False
     return hmac.compare_digest(str(provided or ""), expected)
@@ -318,7 +323,7 @@ def _resolve_user_id(kind: str, value: str, request_fn: Callable[..., Dict[str, 
 
 
 def _resolve_team_id(team: str | None, request_fn: Callable[..., Dict[str, Any]]) -> str:
-    configured = (team or os.getenv(TEAM_ENV, "")).strip()
+    configured = (team or _profile_env(TEAM_ENV, "")).strip()
     if configured:
         # Prefer team name because that is human-friendly and stable enough for
         # a private ops plugin. If name lookup fails, treat the supplied value
@@ -394,7 +399,7 @@ def _send_authorized(
         request_fn = _request
     if not _get_base_url() or not _get_token():
         return {"error": "MATTERMOST_URL and MATTERMOST_TOKEN must be set"}
-    if not os.getenv(PASSPHRASE_ENV, ""):
+    if not _profile_env(PASSPHRASE_ENV, ""):
         return {"error": f"{PASSPHRASE_ENV} must be set in the profile .env"}
     if not _verify_passphrase(passphrase):
         return {"error": "Invalid Mattermost authorized-send passphrase"}
